@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: farmconnect-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-farmconnect}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-farmconnect_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-farmconnect}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-farmconnect} -d ${POSTGRES_DB:-farmconnect}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: farmconnect-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-farmconnect}:${POSTGRES_PASSWORD:-farmconnect_dev}@db:5432/${POSTGRES_DB:-farmconnect}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-32-plus-chars}
+      APP_ENV: ${APP_ENV:-development}
+      DEV_MOCK_OTP: ${DEV_MOCK_OTP:-true}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-mock}
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: farmconnect-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_VOICE_PROVIDER: browser
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

@@ -1,0 +1,8 @@
+# Configurable rule-based matching weights (sum = 100)
+skill: 30
+experience: 20
+distance: 15
+availability: 10
+wage: 10
+equipment: 10
+reliability: 5
