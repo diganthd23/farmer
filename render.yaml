@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: farmconnect-backend
+    runtime: python
+    plan: free
+    rootDir: farmconnect-ai/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: farmconnect-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: DEV_MOCK_OTP
+        value: "true"
+      - key: CORS_ORIGINS
+        value: https://farmconnect-frontend.onrender.com,http://localhost:3000
+
+  - type: web
+    name: farmconnect-frontend
+    runtime: node
+    plan: free
+    rootDir: farmconnect-ai/frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: https://farmconnect-backend.onrender.com
+      - key: NEXT_PUBLIC_VOICE_PROVIDER
+        value: browser
+
+databases:
+  - name: farmconnect-db
+    plan: free
+    databaseName: farmconnect
+    user: farmconnect

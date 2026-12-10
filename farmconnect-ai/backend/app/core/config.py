@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,17 @@ class Settings(BaseSettings):
     whatsapp_provider: str = "mock"
     open_meteo_base_url: str = "https://api.open-meteo.com/v1/forecast"
     data_retention_days: int = 365
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _normalize_postgres_driver(cls, v: str) -> str:
+        # Cloud providers (Render/Railway/Heroku) emit postgres:// or postgresql://;
+        # force psycopg v3 driver since psycopg[binary] is installed.
+        if v.startswith("postgres://"):
+            return "postgresql+psycopg://" + v[len("postgres://") :]
+        if v.startswith("postgresql://"):
+            return "postgresql+psycopg://" + v[len("postgresql://") :]
+        return v
 
     @property
     def cors_origin_list(self) -> list[str]:
