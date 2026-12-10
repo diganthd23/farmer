@@ -19,7 +19,7 @@ services:
       - key: DEV_MOCK_OTP
         value: "true"
       - key: CORS_ORIGINS
-        value: https://farmconnect-frontend.onrender.com,http://localhost:3000
+        value: "*"
 
   - type: web
     name: farmconnect-frontend
@@ -30,7 +30,12 @@ services:
     startCommand: npm run start
     envVars:
       - key: NEXT_PUBLIC_API_BASE_URL
-        value: https://farmconnect-backend.onrender.com
+        value: /api-proxy
+      - key: BACKEND_INTERNAL_URL
+        fromService:
+          type: web
+          name: farmconnect-backend
+          property: host
       - key: NEXT_PUBLIC_VOICE_PROVIDER
         value: browser
 
